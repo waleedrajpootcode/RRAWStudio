@@ -203,6 +203,115 @@ def _migration_6(connection) -> None:
     )
 
 
+def _migration_7(connection) -> None:
+    connection.execute(
+        '''
+        CREATE TABLE IF NOT EXISTS assets (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            original_filename TEXT,
+            asset_type TEXT NOT NULL CHECK (asset_type IN ('image', 'audio', 'video')),
+            file_path TEXT NOT NULL,
+            mime_type TEXT,
+            file_size_bytes INTEGER,
+            sha256 TEXT,
+            width INTEGER,
+            height INTEGER,
+            has_alpha INTEGER NOT NULL DEFAULT 0,
+            duration_ms INTEGER,
+            media_metadata_json TEXT,
+            purpose TEXT CHECK (purpose IS NULL OR purpose IN
+                ('background', 'midground', 'character', 'foreground',
+                 'prop', 'reference', 'other')),
+            source_type TEXT NOT NULL DEFAULT 'manual_import'
+                CHECK (source_type IN ('manual_import', 'ai_generated', 'derived')),
+            provider_id TEXT,
+            model_id TEXT,
+            generation_params_json TEXT,
+            parent_asset_id TEXT,
+            technical_status TEXT NOT NULL DEFAULT 'pending'
+                CHECK (technical_status IN ('pending', 'ready', 'failed', 'missing', 'archived')),
+            approval_status TEXT NOT NULL DEFAULT 'draft'
+                CHECK (approval_status IN ('draft', 'approved', 'rejected')),
+            error_message TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+            FOREIGN KEY (parent_asset_id) REFERENCES assets(id) ON DELETE SET NULL
+        )
+        '''
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_assets_project_id ON assets(project_id)"
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_assets_parent_asset_id ON assets(parent_asset_id)"
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_assets_asset_type ON assets(asset_type)"
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_assets_technical_status ON assets(technical_status)"
+    )
+    connection.execute(
+        '''
+        CREATE TABLE IF NOT EXISTS shot_layers (
+            id TEXT PRIMARY KEY,
+            shot_id TEXT NOT NULL,
+            asset_id TEXT NOT NULL,
+            layer_plane TEXT NOT NULL
+                CHECK (layer_plane IN ('background', 'midground', 'character',
+                                       'foreground', 'overlay')),
+            z_order INTEGER NOT NULL DEFAULT 0,
+            x REAL NOT NULL DEFAULT 0,
+            y REAL NOT NULL DEFAULT 0,
+            scale REAL NOT NULL DEFAULT 1.0,
+            rotation REAL NOT NULL DEFAULT 0,
+            opacity REAL NOT NULL DEFAULT 1.0,
+            parallax REAL NOT NULL DEFAULT 1.0,
+            visible INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (shot_id) REFERENCES shots(id) ON DELETE CASCADE,
+            FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE,
+            UNIQUE (shot_id, asset_id, layer_plane)
+        )
+        '''
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_shot_layers_shot_id ON shot_layers(shot_id)"
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_shot_layers_asset_id ON shot_layers(asset_id)"
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_shot_layers_shot_plane ON shot_layers(shot_id, layer_plane)"
+    )
+    connection.execute(
+        '''
+        CREATE TABLE IF NOT EXISTS asset_references (
+            id TEXT PRIMARY KEY,
+            asset_id TEXT NOT NULL,
+            target_type TEXT NOT NULL
+                CHECK (target_type IN ('universe', 'character', 'scene', 'shot')),
+            target_id TEXT NOT NULL,
+            reference_role TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE
+        )
+        '''
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_asset_references_asset_id ON asset_references(asset_id)"
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_asset_references_target ON asset_references(target_type, target_id)"
+    )
+
+
+
 def initialize_database() -> None:
     connection = get_connection()
 
@@ -269,6 +378,14 @@ def initialize_database() -> None:
             (6, datetime.now(timezone.utc).isoformat()),
         )
         current_version = 6
+
+    if current_version < 7:
+        _migration_7(connection)
+        connection.execute(
+            "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
+            (7, datetime.now(timezone.utc).isoformat()),
+        )
+        current_version = 7
 
     connection.commit()
     connection.close()
