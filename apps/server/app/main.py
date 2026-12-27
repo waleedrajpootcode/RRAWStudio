@@ -9,6 +9,9 @@ from .api.episodes import router as episodes_router
 from .api.chapters import router as chapters_router
 from .api.scenes import router as scenes_router
 from .api.shots import router as shots_router
+from .api.assets import router as assets_router
+from .api.shot_layers import router as shot_layers_router
+from .api.asset_references import router as asset_references_router
 from .db.migrations import initialize_database
 
 initialize_database()
@@ -34,6 +37,9 @@ app.include_router(episodes_router)
 app.include_router(chapters_router)
 app.include_router(scenes_router)
 app.include_router(shots_router)
+app.include_router(assets_router)
+app.include_router(shot_layers_router)
+app.include_router(asset_references_router)
 
 
 @app.get("/api/health")

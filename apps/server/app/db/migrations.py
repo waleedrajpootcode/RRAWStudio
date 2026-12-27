@@ -1,7 +1,7 @@
 from .connection import get_connection
 
 
-CURRENT_SCHEMA_VERSION = 6
+CURRENT_SCHEMA_VERSION = 7
 
 
 def _migration_1(connection) -> None:
