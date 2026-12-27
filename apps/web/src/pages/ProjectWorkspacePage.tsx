@@ -1,3 +1,4 @@
+import { AssetLibraryPanel } from "../components/AssetLibraryPanel";
 import { useProject } from "../app/ProjectContext";
 
 type WorkspaceModule = {
@@ -5,7 +6,7 @@ type WorkspaceModule = {
   eyebrow: string;
   description: string;
   status: "available" | "next";
-  path?: "universe" | "characters" | "story" | "episodes";
+  path?: "universe" | "characters" | "story" | "episodes" | "shots";
 };
 
 const workspaceModules: WorkspaceModule[] = [
@@ -50,10 +51,11 @@ const workspaceModules: WorkspaceModule[] = [
   },
   {
     name: "Shots",
-    eyebrow: "SHOT EDITOR",
+    eyebrow: "SHOT STUDIO",
     description:
       "Plan renderable shots with camera, composition, motion, audio and layers.",
-    status: "next",
+    status: "available",
+    path: "shots",
   },
   {
     name: "Assets",
@@ -99,7 +101,11 @@ export default function ProjectWorkspacePage() {
   }
 
   return (
-    <section className="projects-page">
+    <>
+<section className="projects-page" aria-label="Project Asset Library">
+  <AssetLibraryPanel projectId={project?.id ?? "default"} />
+</section>
+<section className="projects-page">
       <div className="section-heading">
         <div>
           <p className="eyebrow">PRODUCTION WORKSPACE</p>
@@ -137,7 +143,7 @@ export default function ProjectWorkspacePage() {
               <p className="eyebrow">PRODUCTION PIPELINE</p>
               <h3>Studio modules</h3>
             </div>
-            <span>4 available</span>
+            <span>5 available</span>
           </div>
 
           <div className="project-list">
@@ -172,5 +178,6 @@ export default function ProjectWorkspacePage() {
         </div>
       </div>
     </section>
+</>
   );
 }

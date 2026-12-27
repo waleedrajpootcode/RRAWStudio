@@ -134,12 +134,28 @@ export default function AppShell() {
     setActiveItem(item);
   }
 
+  const storedProjectId =
+    typeof window !== "undefined"
+      ? (window.localStorage.getItem("rraw.activeProjectId") ||
+         window.localStorage.getItem("activeProjectId") ||
+         window.sessionStorage.getItem("rraw.activeProjectId") ||
+         null)
+      : null;
+
   const projectId =
     projectIdFromPath(window.location.pathname) ??
     projectIdFromUniversePath(window.location.pathname) ??
     projectIdFromCharactersPath(window.location.pathname) ??
     projectIdFromStoryPath(window.location.pathname) ??
-    projectIdFromEpisodesPath(window.location.pathname);
+    projectIdFromEpisodesPath(window.location.pathname) ??
+    projectIdFromShotsPath(window.location.pathname) ??
+    (window.location.pathname === "/shots" ? storedProjectId : null);
+
+  useEffect(() => {
+    if (projectId && typeof window !== "undefined") {
+      window.localStorage.setItem("rraw.activeProjectId", projectId);
+    }
+  }, [projectId]);
 
   const isUniverseRoute = Boolean(
     projectIdFromUniversePath(window.location.pathname),
@@ -158,7 +174,7 @@ export default function AppShell() {
   );
 
   const isShotsRoute = Boolean(
-    projectIdFromShotsPath(window.location.pathname),
+    projectIdFromShotsPath(window.location.pathname) || window.location.pathname === "/shots",
   );
 
   return (
