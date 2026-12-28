@@ -6,6 +6,7 @@ export interface AssetRecord {
   name: string;
   original_filename?: string | null;
   source_path?: string | null;
+  file_path?: string | null;
   asset_type?: string | null;
   purpose?: string | null;
   technical_status: string;

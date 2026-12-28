@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useProject } from "../app/ProjectContext";
 import {
   createShot,
@@ -28,10 +28,11 @@ import { ApiHttpError, fetchProjectAssets, type AssetRecord } from "../api/asset
 import { AssetLibraryPanel } from "../components/AssetLibraryPanel";
 import { ShotLayerStackPanel } from "../components/ShotLayerStackPanel";
 import CompositionStage25D from "../components/CompositionStage25D";
-import "./ShotStudioPage.css";
+import "./ShotStudioPage.css";
 import { Milestone65WorkbenchDock } from "../components/Milestone65WorkbenchDock";
+import type { AnimationTrack, PipelineStage, ShotPipelineBundle } from "../m65/milestone65";
 
-type BottomTab = "assets" | "layers" | "composition";
+type BottomTab = "assets" | "layers" | "composition" | "pipeline";
 type InspectorSectionKey =
   | "shot"
   | "camera"
@@ -120,6 +121,55 @@ export default function ShotStudioPage() {
   const [error, setError] = useState("");
 
   const [bottomTab, setBottomTab] = useState<BottomTab>("layers");
+  const [motionPreset, setMotionPreset] = useState<AnimationTrack["preset"]>("none");
+  const [previewDurationSec, setPreviewDurationSec] = useState<number>(5);
+  const [previewFps, setPreviewFps] = useState<number>(24);
+  const [playheadSec, setPlayheadSec] = useState<number>(0);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [pipelineBundle, setPipelineBundle] = useState<ShotPipelineBundle | null>(null);
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const timer = window.setInterval(() => {
+      setPlayheadSec((prev) =>
+        prev + 0.1 >= previewDurationSec ? 0 : Number((prev + 0.1).toFixed(2))
+      );
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, previewDurationSec]);
+
+  useEffect(() => {
+    setIsPlaying(false);
+    setPlayheadSec(0);
+    if (!selectedShotId) {
+      setPipelineBundle(null);
+    }
+  }, [selectedShotId]);
+
+  const handleAnimConfigChange = useCallback(
+    (cfg: { durationSec: number; fps: number; preset: AnimationTrack["preset"] }) => {
+      setPreviewDurationSec(cfg.durationSec);
+      setPreviewFps(cfg.fps);
+      setMotionPreset(cfg.preset);
+    },
+    []
+  );
+
+  const handlePipelineUpdated = useCallback((bundle: ShotPipelineBundle) => {
+    setPipelineBundle(bundle);
+    const nextStage = bundle.pipeline_stage;
+    const nextStatus: Shot["status"] =
+      nextStage === "approved" || nextStage === "ready" || nextStage === "rendering" || nextStage === "completed"
+        ? "approved"
+        : "draft";
+    setShots((prev) =>
+      prev.map((sh) =>
+        sh.id === bundle.shot.id
+          ? { ...sh, status: nextStatus, pipeline_stage: nextStage }
+          : sh
+      )
+    );
+  }, []);
   const [openSections, setOpenSections] = useState<Record<InspectorSectionKey, boolean>>({
     shot: true,
     camera: true,
@@ -562,7 +612,9 @@ export default function ShotStudioPage() {
             <strong title={draft.title || "Untitled shot"}>
               {draft.title.trim() || (selectedShotId ? "Untitled shot" : "New shot")}
             </strong>
-            <span className={`shot-status-badge is-${draft.status}`}>{draft.status}</span>
+            <span className={`shot-status-badge is-${draft.status}`}>
+              {(pipelineBundle?.pipeline_stage ?? selectedShot?.pipeline_stage ?? draft.status) as PipelineStage}
+            </span>
             {isDirty && <span className="shot-dirty-pill">Unsaved</span>}
           </div>
 
@@ -756,6 +808,16 @@ export default function ShotStudioPage() {
             onRetryLayers={() => setLayersReloadToken((n) => n + 1)}
             onOpenLayersTab={() => setBottomTab("layers")}
             onOpenAssetsTab={() => setBottomTab("assets")}
+            motionPreset={motionPreset}
+            playheadSec={playheadSec}
+            durationSec={previewDurationSec}
+            fps={previewFps}
+            isPlaying={isPlaying}
+            onTogglePlay={() => setIsPlaying((p) => !p)}
+            onSeekPlayhead={(t) => {
+              setIsPlaying(false);
+              setPlayheadSec(t);
+            }}
           />
         </section>
 
@@ -970,6 +1032,15 @@ export default function ShotStudioPage() {
             >
               COMPOSITION
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={bottomTab === "pipeline"}
+              className={`shot-tab-btn${bottomTab === "pipeline" ? " is-active" : ""}`}
+              onClick={() => setBottomTab("pipeline")}
+            >
+              PIPELINE &amp; RENDER
+            </button>
           </div>
 
           <div className="shot-bottom-meta">
@@ -1063,6 +1134,21 @@ export default function ShotStudioPage() {
               </div>
             </div>
           </div>
+          <div className="shot-tab-panel" hidden={bottomTab !== "pipeline"}>
+            <Milestone65WorkbenchDock
+              shotId={selectedShotId}
+              layerIds={shotLayers.map((l) => l.id)}
+              playheadSec={playheadSec}
+              isPlaying={isPlaying}
+              onTogglePlay={() => setIsPlaying((p) => !p)}
+              onSeekPlayhead={(t) => {
+                setIsPlaying(false);
+                setPlayheadSec(t);
+              }}
+              onAnimationConfigChange={handleAnimConfigChange}
+              onPipelineUpdated={handlePipelineUpdated}
+            />
+          </div>
         </div>
       </section>
     </section>
@@ -1096,11 +1182,7 @@ function InspectorGroup({
         </div>
         <span className="shot-inspector-chevron">{open ? "-" : "+"}</span>
       </button>
-      {open && <div className="shot-inspector-fields">{children}
-      {/* M65_WORKBENCH_DOCK_START */}
-      <Milestone65WorkbenchDock shotId="shot_default" />
-      {/* M65_WORKBENCH_DOCK_END */}
-    </div>}
+      {open && <div className="shot-inspector-fields">{children}</div>}
     </section>
   );
 }

@@ -1,7 +1,9 @@
-﻿from fastapi import APIRouter, HTTPException, Query
+from pathlib import Path
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from ..db.connection import get_connection
+from ..db.connection import PROJECT_ROOT, get_connection
 from ..services import asset_service
 
 router = APIRouter(tags=["assets"])
@@ -81,3 +83,20 @@ def update_asset(asset_id: str, payload: AssetUpdatePayload):
     if asset is None:
         raise HTTPException(status_code=404, detail="Asset not found.")
     return asset
+
+@router.get("/api/assets/{asset_id}/file")
+def get_asset_file(asset_id: str):
+    asset = asset_service.get_asset(asset_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Asset not found.")
+    rel = asset.get("file_path")
+    if not rel:
+        raise HTTPException(status_code=404, detail="Asset has no file path.")
+    target = Path(rel) if Path(rel).is_absolute() else (PROJECT_ROOT / rel)
+    resolved = target.resolve()
+    storage_root = (PROJECT_ROOT / "storage").resolve()
+    if storage_root not in resolved.parents and resolved != storage_root:
+        raise HTTPException(status_code=403, detail="Asset path outside storage root.")
+    if not resolved.exists() or not resolved.is_file():
+        raise HTTPException(status_code=404, detail="Asset file missing on disk.")
+    return FileResponse(path=str(resolved), media_type=asset.get("mime_type") or "application/octet-stream", filename=asset.get("original_filename") or resolved.name)

@@ -3,6 +3,7 @@ import type { AssetRecord } from "../api/assets";
 import type { Scene } from "../api/episodes";
 import type { LayerPlane, PatchShotLayerInput, ShotLayer } from "../api/shotLayers";
 import type { Shot, ShotDraft } from "../api/shots";
+import { evaluateLayerAtTime, type AnimationTrack } from "../m65/milestone65";
 
 export interface CompositionStage25DProps {
   projectId: string;
@@ -19,6 +20,13 @@ export interface CompositionStage25DProps {
   onRetryLayers?: () => void;
   onOpenLayersTab?: () => void;
   onOpenAssetsTab?: () => void;
+  motionPreset?: AnimationTrack["preset"];
+  playheadSec?: number;
+  durationSec?: number;
+  fps?: number;
+  isPlaying?: boolean;
+  onTogglePlay?: () => void;
+  onSeekPlayhead?: (timeSec: number) => void;
 }
 
 const PLANE_DEPTH_FACTOR: Record<LayerPlane, number> = {
@@ -47,10 +55,12 @@ function formatTimecode(seconds: number): string {
 function resolveAssetPreviewUrl(asset?: AssetRecord | null): string | null {
   if (!asset || asset.technical_status === "missing") return null;
   if (asset.asset_type && asset.asset_type !== "image") return null;
-  const path = asset.source_path?.trim();
-  if (!path) return null;
-  if (/^(\/|\.\/|https?:\/\/|data:image\/|blob:)/i.test(path)) {
+  const path = asset.source_path?.trim() || asset.file_path?.trim();
+  if (path && /^(\/|\.\/|https?:\/\/|data:image\/|blob:)/i.test(path)) {
     return path;
+  }
+  if (asset.id && asset.file_path) {
+    return `http://127.0.0.1:8001/api/assets/${encodeURIComponent(asset.id)}/file`;
   }
   return null;
 }
@@ -70,6 +80,13 @@ export default function CompositionStage25D({
   onRetryLayers,
   onOpenLayersTab,
   onOpenAssetsTab,
+  motionPreset = "none",
+  playheadSec = 0,
+  durationSec,
+  fps = 24,
+  isPlaying = false,
+  onTogglePlay,
+  onSeekPlayhead,
 }: CompositionStage25DProps) {
   const [showGuides, setShowGuides] = useState(true);
   const [parallaxEnabled, setParallaxEnabled] = useState(true);
@@ -137,7 +154,9 @@ export default function CompositionStage25D({
   );
 
   const shotCode = `SH ${String(draft.shot_number || 1).padStart(2, "0")}`;
-  const durationLabel = formatTimecode(draft.duration);
+  const activeDuration = durationSec && durationSec > 0 ? durationSec : (draft.duration > 0 ? draft.duration : 5);
+  const durationLabel = formatTimecode(activeDuration);
+  const playheadPct = activeDuration > 0 ? Math.max(0, Math.min(100, (playheadSec / activeDuration) * 100)) : 0;
 
   const handleViewportPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragSessionRef.current;
@@ -265,8 +284,17 @@ export default function CompositionStage25D({
                 ? pointerOffset.y * depthFactor * 16 * stageScale
                 : 0;
 
-              const tx = activeX * stageScale + parallaxDx;
-              const ty = activeY * stageScale + parallaxDy;
+              const motionEval = evaluateLayerAtTime(
+                { id: layer.id, layerId: layer.id, label: displayName, preset: motionPreset, keyframes: [] },
+                playheadSec,
+                activeDuration
+              );
+              const motionWeight = 0.5 + depthFactor * 0.5;
+              const tx = (activeX + motionEval.x * motionWeight) * stageScale + parallaxDx;
+              const ty = (activeY + motionEval.y * motionWeight) * stageScale + parallaxDy;
+              const effScale = layer.scale * motionEval.scale;
+              const effRotation = layer.rotation + motionEval.rotation;
+              const effOpacity = Math.max(0, Math.min(1, layer.opacity * motionEval.opacity));
 
               return (
                 <div
@@ -277,8 +305,8 @@ export default function CompositionStage25D({
                   className={`stage25d-layer is-plane-${layer.layer_plane}${isSelected ? " is-selected" : ""}${dragPreview?.layerId === layer.id ? " is-dragging" : ""}`}
                   style={{
                     zIndex: 100 + index,
-                    opacity: Math.max(0, Math.min(1, layer.opacity)),
-                    transform: `translate3d(calc(-50% + ${tx.toFixed(2)}px), calc(-50% + ${ty.toFixed(2)}px), 0) rotate(${layer.rotation}deg) scale(${layer.scale})`,
+                    opacity: effOpacity,
+                    transform: `translate3d(calc(-50% + ${tx.toFixed(2)}px), calc(-50% + ${ty.toFixed(2)}px), 0) rotate(${effRotation.toFixed(2)}deg) scale(${effScale.toFixed(3)})`,
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -454,25 +482,41 @@ export default function CompositionStage25D({
           <button
             type="button"
             className="stage25d-play-btn"
-            disabled
-            aria-label="Playback activates in timeline milestone"
-            title="Playback activates in timeline milestone"
+            disabled={!shot || !onTogglePlay}
+            onClick={() => onTogglePlay?.()}
+            aria-label={isPlaying ? "Pause 2.5D preview" : "Play 2.5D preview"}
+            title={isPlaying ? "Pause 2.5D preview" : "Play 2.5D preview"}
           >
-            <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-              <path d="M2.5 1.5L10.5 6L2.5 10.5V1.5Z" />
-            </svg>
+            {isPlaying ? "||" : (
+              <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                <path d="M2.5 1.5L10.5 6L2.5 10.5V1.5Z" />
+              </svg>
+            )}
           </button>
-          <span className="stage25d-timecode">00:00.0 / {durationLabel}</span>
+          <span className="stage25d-timecode">{formatTimecode(playheadSec)} / {durationLabel}</span>
         </div>
 
-        <div className="stage25d-scrub-track" aria-hidden="true">
-          <div className="stage25d-scrub-fill" />
-          <div className="stage25d-scrub-head" />
+        <div className="stage25d-scrub-track" style={{ position: "relative" }}>
+          <div className="stage25d-scrub-fill" style={{ width: `${playheadPct}%` }} />
+          <div className="stage25d-scrub-head" style={{ left: `${playheadPct}%` }} />
+          {onSeekPlayhead && (
+            <input
+              type="range"
+              aria-label="Playhead scrub"
+              min={0}
+              max={activeDuration}
+              step={0.1}
+              value={Math.min(playheadSec, activeDuration)}
+              onChange={(e) => onSeekPlayhead(Number(e.target.value))}
+              style={{ position: "absolute", inset: 0, width: "100%", opacity: 0, cursor: "pointer" }}
+            />
+          )}
         </div>
 
         <div className="stage25d-transport-meta">
-          <span>24 FPS</span>
-          <span>{draft.status.toUpperCase()}</span>
+          <span>{fps} FPS</span>
+          <span>{motionPreset.toUpperCase()}</span>
+          <span>{(shot?.pipeline_stage || draft.status).toUpperCase()}</span>
         </div>
       </div>
     </div>

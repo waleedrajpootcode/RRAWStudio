@@ -2,6 +2,7 @@ export type ProductionStatus = "draft" | "approved";
 
 export type Shot = {
   id: string;
+  pipeline_stage?: string;
   scene_id: string;
   shot_number: number;
   title: string;

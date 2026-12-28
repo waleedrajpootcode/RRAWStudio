@@ -31,6 +31,7 @@ SHOT_FIELDS = (
     "sfx",
     "render_settings",
     "status",
+    "pipeline_stage",
 )
 
 
@@ -55,6 +56,7 @@ class ShotPayload(BaseModel):
     sfx: str = ""
     render_settings: str = ""
     status: str = "draft"
+    pipeline_stage: str | None = None
 
 
 class ShotUpdate(BaseModel):
@@ -78,6 +80,7 @@ class ShotUpdate(BaseModel):
     sfx: str | None = None
     render_settings: str | None = None
     status: str | None = None
+    pipeline_stage: str | None = None
 
 
 def _validate_shot(payload_number: int, duration: float, status: str) -> None:
@@ -95,8 +98,18 @@ def _scene_exists(connection, scene_id: str) -> bool:
     ).fetchone() is not None
 
 
+VALID_PIPELINE_STAGES = {
+    "draft", "ai_suggested", "user_edited", "approved", "ready", "rendering", "completed", "failed"
+}
+
+
 def _shot_from_row(row):
-    return dict(row) if row else None
+    if not row:
+        return None
+    d = dict(row)
+    if "pipeline_stage" not in d or not d["pipeline_stage"]:
+        d["pipeline_stage"] = "approved" if d.get("status") == "approved" else "draft"
+    return d
 
 
 @router.get("")
@@ -108,11 +121,7 @@ def list_shots(scene_id: str):
 
         rows = connection.execute(
             """
-            SELECT id, scene_id, shot_number, title, duration, camera,
-                   composition, characters, poses, emotion, dialogue,
-                   background, midground, foreground, effects, lighting,
-                   motion, transition, music, sfx, render_settings,
-                   status, created_at, updated_at
+            SELECT *
             FROM shots
             WHERE scene_id = ?
             ORDER BY shot_number ASC
@@ -171,11 +180,7 @@ def create_shot(scene_id: str, payload: ShotPayload):
 
         row = connection.execute(
             """
-            SELECT id, scene_id, shot_number, title, duration, camera,
-                   composition, characters, poses, emotion, dialogue,
-                   background, midground, foreground, effects, lighting,
-                   motion, transition, music, sfx, render_settings,
-                   status, created_at, updated_at
+            SELECT *
             FROM shots WHERE id = ?
             """,
             (shot_id,),
@@ -199,9 +204,19 @@ def update_shot(scene_id: str, shot_id: str, payload: ShotUpdate):
         values = dict(row)
 
         for field in SHOT_FIELDS:
-            value = getattr(payload, field)
+            value = getattr(payload, field, None)
             if value is not None:
                 values[field] = value
+        stage = values.get("pipeline_stage") or ("approved" if values["status"] == "approved" else "draft")
+        if payload.status is not None and payload.pipeline_stage is None:
+            stage = "approved" if payload.status == "approved" else "user_edited"
+        if stage not in VALID_PIPELINE_STAGES:
+            raise HTTPException(status_code=400, detail=f"Invalid pipeline_stage: {stage}")
+        if stage in {"approved", "ready", "rendering", "completed"}:
+            values["status"] = "approved"
+        elif payload.pipeline_stage is not None and stage in {"draft", "ai_suggested", "user_edited"}:
+            values["status"] = "draft"
+        values["pipeline_stage"] = stage
 
         _validate_shot(
             values["shot_number"],
@@ -220,7 +235,7 @@ def update_shot(scene_id: str, shot_id: str, payload: ShotUpdate):
                     dialogue = ?, background = ?, midground = ?, foreground = ?,
                     effects = ?, lighting = ?, motion = ?, transition = ?,
                     music = ?, sfx = ?, render_settings = ?, status = ?,
-                    updated_at = ?
+                    pipeline_stage = ?, updated_at = ?
                 WHERE id = ? AND scene_id = ?
                 """,
                 (
@@ -230,7 +245,7 @@ def update_shot(scene_id: str, shot_id: str, payload: ShotUpdate):
                     values["background"], values["midground"], values["foreground"],
                     values["effects"], values["lighting"], values["motion"],
                     values["transition"], values["music"], values["sfx"],
-                    values["render_settings"], values["status"], now,
+                    values["render_settings"], values["status"], values["pipeline_stage"], now,
                     shot_id, scene_id,
                 ),
             )
@@ -246,11 +261,7 @@ def update_shot(scene_id: str, shot_id: str, payload: ShotUpdate):
 
         updated = connection.execute(
             """
-            SELECT id, scene_id, shot_number, title, duration, camera,
-                   composition, characters, poses, emotion, dialogue,
-                   background, midground, foreground, effects, lighting,
-                   motion, transition, music, sfx, render_settings,
-                   status, created_at, updated_at
+            SELECT *
             FROM shots WHERE id = ?
             """,
             (shot_id,),

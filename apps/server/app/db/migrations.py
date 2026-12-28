@@ -1,7 +1,7 @@
 from .connection import get_connection
 
 
-CURRENT_SCHEMA_VERSION = 7
+CURRENT_SCHEMA_VERSION = 8
 
 
 def _migration_1(connection) -> None:
@@ -312,6 +312,24 @@ def _migration_7(connection) -> None:
 
 
 
+
+def _ensure_column(connection, table: str, column: str, definition: str) -> None:
+    cols = {r[1] for r in connection.execute(f'PRAGMA table_info("{table}")').fetchall()}
+    if column not in cols:
+        connection.execute(f'ALTER TABLE "{table}" ADD COLUMN {column} {definition}')
+
+
+def _migration_8(connection) -> None:
+    _ensure_column(connection, "shots", "pipeline_stage", "TEXT NOT NULL DEFAULT 'draft'")
+    connection.execute("UPDATE shots SET pipeline_stage = 'approved' WHERE status = 'approved' AND pipeline_stage = 'draft'")
+    if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='audio_tracks'").fetchone():
+        _ensure_column(connection, "audio_tracks", "track_role", "TEXT NOT NULL DEFAULT 'dialogue'")
+        _ensure_column(connection, "audio_tracks", "duration_sec", "REAL")
+    if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='render_jobs'").fetchone():
+        _ensure_column(connection, "render_jobs", "plan_json", "TEXT NOT NULL DEFAULT '{}'")
+        _ensure_column(connection, "render_jobs", "ffmpeg_status", "TEXT NOT NULL DEFAULT 'unknown'")
+
+
 def initialize_database() -> None:
     connection = get_connection()
 
@@ -386,6 +404,14 @@ def initialize_database() -> None:
             (7, datetime.now(timezone.utc).isoformat()),
         )
         current_version = 7
+
+    if current_version < 8:
+        _migration_8(connection)
+        connection.execute(
+            "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
+            (8, datetime.now(timezone.utc).isoformat()),
+        )
+        current_version = 8
 
     connection.commit()
     connection.close()
