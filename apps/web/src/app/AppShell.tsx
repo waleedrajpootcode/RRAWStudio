@@ -84,13 +84,16 @@ function itemFromPath(pathname: string) {
 }
 
 export default function AppShell() {
+  const [pathname, setPathname] = useState(() => window.location.pathname);
   const [activeItem, setActiveItem] = useState(() =>
     itemFromPath(window.location.pathname),
   );
 
   useEffect(() => {
     function handlePopState() {
-      setActiveItem(itemFromPath(window.location.pathname));
+      const nextPathname = window.location.pathname;
+      setPathname(nextPathname);
+      setActiveItem(itemFromPath(nextPathname));
     }
 
     window.addEventListener("popstate", handlePopState);
@@ -106,12 +109,12 @@ export default function AppShell() {
     }
 
     const currentProjectId =
-      projectIdFromPath(window.location.pathname) ??
-      projectIdFromUniversePath(window.location.pathname) ??
-      projectIdFromCharactersPath(window.location.pathname) ??
-      projectIdFromStoryPath(window.location.pathname) ??
-      projectIdFromEpisodesPath(window.location.pathname) ??
-      projectIdFromShotsPath(window.location.pathname);
+      projectIdFromPath(pathname) ??
+      projectIdFromUniversePath(pathname) ??
+      projectIdFromCharactersPath(pathname) ??
+      projectIdFromStoryPath(pathname) ??
+      projectIdFromEpisodesPath(pathname) ??
+      projectIdFromShotsPath(pathname);
 
     const resolvedPath =
       item === "Universe" && currentProjectId
@@ -143,13 +146,13 @@ export default function AppShell() {
       : null;
 
   const projectId =
-    projectIdFromPath(window.location.pathname) ??
-    projectIdFromUniversePath(window.location.pathname) ??
-    projectIdFromCharactersPath(window.location.pathname) ??
-    projectIdFromStoryPath(window.location.pathname) ??
-    projectIdFromEpisodesPath(window.location.pathname) ??
-    projectIdFromShotsPath(window.location.pathname) ??
-    (window.location.pathname === "/shots" ? storedProjectId : null);
+    projectIdFromPath(pathname) ??
+    projectIdFromUniversePath(pathname) ??
+    projectIdFromCharactersPath(pathname) ??
+    projectIdFromStoryPath(pathname) ??
+    projectIdFromEpisodesPath(pathname) ??
+    projectIdFromShotsPath(pathname) ??
+    (pathname === "/shots" ? storedProjectId : null);
 
   useEffect(() => {
     if (projectId && typeof window !== "undefined") {
@@ -157,24 +160,12 @@ export default function AppShell() {
     }
   }, [projectId]);
 
-  const isUniverseRoute = Boolean(
-    projectIdFromUniversePath(window.location.pathname),
-  );
-
-  const isCharactersRoute = Boolean(
-    projectIdFromCharactersPath(window.location.pathname),
-  );
-
-  const isStoryRoute = Boolean(
-    projectIdFromStoryPath(window.location.pathname),
-  );
-
-  const isEpisodesRoute = Boolean(
-    projectIdFromEpisodesPath(window.location.pathname),
-  );
-
+  const isUniverseRoute = Boolean(projectIdFromUniversePath(pathname));
+  const isCharactersRoute = Boolean(projectIdFromCharactersPath(pathname));
+  const isStoryRoute = Boolean(projectIdFromStoryPath(pathname));
+  const isEpisodesRoute = Boolean(projectIdFromEpisodesPath(pathname));
   const isShotsRoute = Boolean(
-    projectIdFromShotsPath(window.location.pathname) || window.location.pathname === "/shots",
+    projectIdFromShotsPath(pathname) || pathname === "/shots",
   );
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useProject } from "../app/ProjectContext";
 import {
   createShot,
@@ -105,6 +105,10 @@ export default function ShotStudioPage() {
   const [selectedSceneId, setSelectedSceneId] = useState("");
   const [selectedShotId, setSelectedShotId] = useState("");
   const [selectedAsset, setSelectedAsset] = useState<AssetRecord | null>(null);
+  const [preferredAssetId, setPreferredAssetId] = useState<string | null>(null);
+  const [preferredRequestKey, setPreferredRequestKey] = useState(0);
+  const [assetsReloadToken, setAssetsReloadToken] = useState(0);
+  const [layersReloadToken, setLayersReloadToken] = useState(0);
 
   const [draft, setDraft] = useState<ShotDraft>(emptyShot);
   const [baselineDraft, setBaselineDraft] = useState<ShotDraft>(emptyShot);
@@ -127,66 +131,115 @@ export default function ShotStudioPage() {
   useEffect(() => {
     if (!project?.id) return;
 
+    let cancelled = false;
     setLoading(true);
+    setError("");
+    setEpisodes([]);
+    setChapters([]);
+    setScenes([]);
+    setShots([]);
+    setShotLayers([]);
+    setSelectedEpisodeId("");
+    setSelectedChapterId("");
+    setSelectedSceneId("");
+    setSelectedShotId("");
+    setSelectedLayerId(null);
+
     getEpisodes(project.id)
       .then((items) => {
+        if (cancelled) return;
         setEpisodes(items);
         setSelectedEpisodeId(items[0]?.id ?? "");
       })
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : "Unable to load episodes."),
-      )
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Unable to load episodes.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [project?.id]);
 
   useEffect(() => {
-    if (!selectedEpisodeId) {
-      setChapters([]);
-      setSelectedChapterId("");
-      return;
-    }
+    setChapters([]);
+    setSelectedChapterId("");
+    setScenes([]);
+    setSelectedSceneId("");
+    setShots([]);
+    setSelectedShotId("");
+    setShotLayers([]);
+    setSelectedLayerId(null);
 
+    if (!selectedEpisodeId) return;
+
+    let cancelled = false;
     getChapters(selectedEpisodeId)
       .then((items) => {
+        if (cancelled) return;
         setChapters(items);
         setSelectedChapterId(items[0]?.id ?? "");
       })
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : "Unable to load chapters."),
-      );
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Unable to load chapters.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedEpisodeId]);
 
   useEffect(() => {
-    if (!selectedChapterId) {
-      setScenes([]);
-      setSelectedSceneId("");
-      return;
-    }
+    setScenes([]);
+    setSelectedSceneId("");
+    setShots([]);
+    setSelectedShotId("");
+    setShotLayers([]);
+    setSelectedLayerId(null);
 
+    if (!selectedChapterId) return;
+
+    let cancelled = false;
     getScenes(selectedChapterId)
       .then((items) => {
+        if (cancelled) return;
         setScenes(items);
         setSelectedSceneId(items[0]?.id ?? "");
       })
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : "Unable to load scenes."),
-      );
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Unable to load scenes.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedChapterId]);
 
   useEffect(() => {
-    if (!selectedSceneId) {
-      setShots([]);
-      setSelectedShotId("");
-      setDraft(emptyShot);
-      setBaselineDraft(emptyShot);
-      return;
-    }
+    setShots([]);
+    setSelectedShotId("");
+    setShotLayers([]);
+    setSelectedLayerId(null);
+    setDraft(emptyShot);
+    setBaselineDraft(emptyShot);
 
+    if (!selectedSceneId) return;
+
+    let cancelled = false;
     setShotsLoading(true);
     setError("");
 
     getShots(selectedSceneId)
       .then((items) => {
+        if (cancelled) return;
         setShots(items);
         const first = items[0] ?? null;
         setSelectedShotId(first?.id ?? "");
@@ -196,10 +249,18 @@ export default function ShotStudioPage() {
         setDraft(initialDraft);
         setBaselineDraft(initialDraft);
       })
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : "Unable to load shots."),
-      )
-      .finally(() => setShotsLoading(false));
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Unable to load shots.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setShotsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedSceneId]);
 
   useEffect(() => {
@@ -220,29 +281,27 @@ export default function ShotStudioPage() {
     return () => {
       cancelled = true;
     };
-  }, [project?.id, bottomTab]);
+  }, [project?.id, assetsReloadToken]);
 
   useEffect(() => {
+    setShotLayers([]);
+    setSelectedLayerId(null);
+    setLayersError(null);
+
     if (!selectedShotId) {
-      setShotLayers([]);
-      setSelectedLayerId(null);
-      setLayersError(null);
+      setLayersLoading(false);
       return;
     }
 
     let cancelled = false;
     setLayersLoading(true);
-    setLayersError(null);
 
     fetchShotLayers(selectedShotId)
       .then((items) => {
         if (cancelled) return;
         setShotLayers(items);
-        setSelectedLayerId((prev) => {
-          if (prev && items.some((l) => l.id === prev)) return prev;
-          const top = [...items].sort((a, b) => b.z_order - a.z_order)[0];
-          return top?.id ?? null;
-        });
+        const top = [...items].sort((a, b) => b.z_order - a.z_order)[0];
+        setSelectedLayerId(top?.id ?? null);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -262,7 +321,7 @@ export default function ShotStudioPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedShotId]);
+  }, [selectedShotId, layersReloadToken]);
 
   async function handleAddLayer(input: CreateShotLayerInput): Promise<ShotLayer | void> {
     if (!selectedShotId) return;
@@ -359,6 +418,11 @@ export default function ShotStudioPage() {
 
   function selectShot(shot: Shot) {
     const next = draftFromShot(shot);
+    if (shot.id !== selectedShotId) {
+      setShotLayers([]);
+      setSelectedLayerId(null);
+      setLayersError(null);
+    }
     setSelectedShotId(shot.id);
     setDraft(next);
     setBaselineDraft(next);
@@ -371,11 +435,25 @@ export default function ShotStudioPage() {
       shots.reduce((highest, shot) => Math.max(highest, shot.shot_number), 0) + 1;
     const next = { ...emptyShot, shot_number: nextNumber };
     setSelectedShotId("");
+    setShotLayers([]);
+    setSelectedLayerId(null);
+    setLayersError(null);
     setDraft(next);
     setBaselineDraft(next);
     setNotice("");
     setError("");
   }
+
+  const handleAssetMutated = useCallback(() => {
+    setAssetsReloadToken((n) => n + 1);
+  }, []);
+
+  const handleAssignAssetToShot = useCallback((asset: AssetRecord) => {
+    setSelectedAsset(asset);
+    setPreferredAssetId(asset.id);
+    setPreferredRequestKey((k) => k + 1);
+    setBottomTab("layers");
+  }, []);
 
   async function handleSave() {
     if (!selectedSceneId) {
@@ -416,6 +494,7 @@ export default function ShotStudioPage() {
   }
 
   function updateField<K extends keyof ShotDraft>(field: K, value: ShotDraft[K]) {
+    setNotice("");
     setDraft((current) => ({ ...current, [field]: value }));
   }
 
@@ -668,9 +747,12 @@ export default function ShotStudioPage() {
             draft={draft}
             layers={shotLayers}
             assets={projectAssets}
+            loading={shotsLoading || layersLoading}
+            error={layersError}
             selectedLayerId={selectedLayerId}
             onSelectLayer={setSelectedLayerId}
             onUpdateLayer={handleUpdateLayer}
+            onRetryLayers={() => setLayersReloadToken((n) => n + 1)}
             onOpenLayersTab={() => setBottomTab("layers")}
             onOpenAssetsTab={() => setBottomTab("assets")}
           />
@@ -899,15 +981,18 @@ export default function ShotStudioPage() {
         </div>
 
         <div className="shot-bottom-content">
-          {bottomTab === "assets" && (
+          <div className="shot-tab-panel" hidden={bottomTab !== "assets"}>
             <AssetLibraryPanel
               projectId={projectId}
               selectedAssetId={selectedAsset?.id ?? null}
               onSelectAsset={setSelectedAsset}
+              onAssetMutated={handleAssetMutated}
+              onAssignToShot={handleAssignAssetToShot}
+              canAssignToShot={Boolean(selectedShotId)}
             />
-          )}
+          </div>
 
-          {bottomTab === "layers" && (
+          <div className="shot-tab-panel" hidden={bottomTab !== "layers"}>
             <ShotLayerStackPanel
               projectId={projectId}
               shotId={selectedShotId || null}
@@ -916,14 +1001,17 @@ export default function ShotStudioPage() {
               loading={layersLoading}
               error={layersError}
               selectedLayerId={selectedLayerId}
+              preferredAssetId={preferredAssetId}
+              preferredRequestKey={preferredRequestKey}
               onSelectLayer={setSelectedLayerId}
               onAddLayer={handleAddLayer}
               onUpdateLayer={handleUpdateLayer}
               onRemoveLayer={handleRemoveLayer}
+              onOpenAssetsTab={() => setBottomTab("assets")}
             />
-          )}
+          </div>
 
-          {bottomTab === "composition" && (
+          <div className="shot-tab-panel" hidden={bottomTab !== "composition"}>
             <div className="shot-composition-tray">
               <div className="shot-composition-summary">
                 <div>
@@ -973,7 +1061,7 @@ export default function ShotStudioPage() {
                 </div>
               </div>
             </div>
-          )}
+          </div>
         </div>
       </section>
     </section>

@@ -19,10 +19,13 @@ interface ShotLayerStackPanelProps {
   loading?: boolean;
   error?: string | null;
   selectedLayerId?: string | null;
+  preferredAssetId?: string | null;
+  preferredRequestKey?: number;
   onSelectLayer?: (layerId: string | null) => void;
   onAddLayer?: (input: CreateShotLayerInput) => Promise<ShotLayer | void>;
   onUpdateLayer?: (layerId: string, patch: PatchShotLayerInput) => Promise<ShotLayer | void>;
   onRemoveLayer?: (layerId: string) => Promise<void>;
+  onOpenAssetsTab?: () => void;
 }
 
 const PLANES: LayerPlane[] = ["foreground", "character", "midground", "background", "overlay"];
@@ -88,10 +91,13 @@ export const ShotLayerStackPanel: React.FC<ShotLayerStackPanelProps> = ({
   loading: controlledLoading,
   error: controlledError,
   selectedLayerId: controlledSelectedLayerId,
+  preferredAssetId,
+  preferredRequestKey,
   onSelectLayer,
   onAddLayer,
   onUpdateLayer,
   onRemoveLayer,
+  onOpenAssetsTab,
 }) => {
   const isControlled = controlledLayers !== undefined;
 
@@ -150,6 +156,23 @@ export const ShotLayerStackPanel: React.FC<ShotLayerStackPanelProps> = ({
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    setPickerOpen(false);
+  }, [shotId]);
+
+  useEffect(() => {
+    if (!preferredAssetId || !preferredRequestKey) return;
+    const match = assets.find((a) => a.id === preferredAssetId);
+    if (!match) return;
+    setAssetId(match.id);
+    if (match.purpose && PLANES.includes(match.purpose as LayerPlane)) {
+      setPlane(match.purpose as LayerPlane);
+    }
+    const maxZ = layers.reduce((m, l) => Math.max(m, l.z_order), 0);
+    setZOrder(layers.length > 0 ? maxZ + 10 : 10);
+    setPickerOpen(true);
+  }, [preferredAssetId, preferredRequestKey, assets, layers]);
 
   useEffect(() => {
     if (assets.length > 0 && (!assetId || !assets.some((a) => a.id === assetId))) {
@@ -253,7 +276,16 @@ export const ShotLayerStackPanel: React.FC<ShotLayerStackPanelProps> = ({
           <h3>Shot Layer Stack</h3>
           <p className="rraw-muted">Ordered by z_order; live-synced with 2.5D Stage.</p>
         </div>
-        <button type="button" onClick={() => setPickerOpen((o) => !o)}>
+        <button
+          type="button"
+          onClick={() => {
+            if (!pickerOpen) {
+              const maxZ = layers.reduce((m, l) => Math.max(m, l.z_order), 0);
+              setZOrder(layers.length > 0 ? maxZ + 10 : 10);
+            }
+            setPickerOpen((o) => !o);
+          }}
+        >
           {pickerOpen ? "Close Picker" : "Add Asset"}
         </button>
       </div>
@@ -261,29 +293,40 @@ export const ShotLayerStackPanel: React.FC<ShotLayerStackPanelProps> = ({
       {error && <div className="rraw-error-banner">{error}</div>}
 
       {pickerOpen && (
-        <form className="rraw-layer-picker" onSubmit={(e) => void handleAdd(e)}>
-          <select value={assetId} onChange={(e) => setAssetId(e.target.value)} required>
-            {assets.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ({a.asset_type ?? "asset"})
-              </option>
-            ))}
-          </select>
-          <select value={plane} onChange={(e) => setPlane(e.target.value as LayerPlane)}>
-            {PLANES.map((p) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </select>
-          <input
-            type="number"
-            value={zOrder}
-            onChange={(e) => setZOrder(Number(e.target.value))}
-            aria-label="z-order"
-          />
-          <button type="submit" disabled={adding || !assetId}>
-            {adding ? "Adding..." : "Assign to Shot"}
-          </button>
-        </form>
+        assets.length === 0 ? (
+          <div className="rraw-warn-banner rraw-picker-empty">
+            <span>No assets in this project yet. Import an asset first to assign it to this shot.</span>
+            {onOpenAssetsTab && (
+              <button type="button" onClick={onOpenAssetsTab}>
+                Open Assets
+              </button>
+            )}
+          </div>
+        ) : (
+          <form className="rraw-layer-picker" onSubmit={(e) => void handleAdd(e)}>
+            <select value={assetId} onChange={(e) => setAssetId(e.target.value)} required>
+              {assets.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.asset_type ?? "asset"})
+                </option>
+              ))}
+            </select>
+            <select value={plane} onChange={(e) => setPlane(e.target.value as LayerPlane)}>
+              {PLANES.map((p) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+            <input
+              type="number"
+              value={zOrder}
+              onChange={(e) => setZOrder(Number(e.target.value))}
+              aria-label="z-order"
+            />
+            <button type="submit" disabled={adding || !assetId}>
+              {adding ? "Adding..." : "Assign to Shot"}
+            </button>
+          </form>
+        )
       )}
 
       <div className="rraw-layer-preview" aria-label="2.5D Composition Order">
@@ -360,7 +403,23 @@ export const ShotLayerStackPanel: React.FC<ShotLayerStackPanelProps> = ({
 
           {activeLayer && (
             <div className="rraw-layer-inspector" key={activeLayer.id}>
-              <h4>Layer Properties</h4>
+              <div className="rraw-layer-inspector-head">
+                <h4>Layer Properties</h4>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handlePatchLayer(activeLayer.id, {
+                      x: 0,
+                      y: 0,
+                      scale: 1,
+                      rotation: 0,
+                      opacity: 1,
+                    })
+                  }
+                >
+                  Reset
+                </button>
+              </div>
               <label>
                 Plane
                 <select

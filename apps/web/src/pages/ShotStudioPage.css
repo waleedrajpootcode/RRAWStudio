@@ -8,6 +8,7 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  max-width: 100%;
   color: #e9eef7;
 }
 
@@ -62,6 +63,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   color: #8f9eb5;
   font-size: 11px;
@@ -81,14 +84,17 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .shot-active-pill {
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 340px;
+  min-width: 0;
+  max-width: min(340px, 100%);
   padding: 6px 10px;
   border: 1px solid rgba(130, 152, 190, 0.16);
   border-radius: 8px;
@@ -144,8 +150,10 @@
 
 .shot-header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
 }
 
 /* Notices & Empty */
@@ -532,6 +540,12 @@
   white-space: nowrap;
 }
 
+.stage25d-scene-tag {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stage25d-toggle {
   padding: 4px 8px;
   border: 1px solid rgba(130, 152, 190, 0.18);
@@ -781,6 +795,24 @@
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
+.stage25d-hud-bottom > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage25d-hud-bottom > span:last-child {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.stage25d-layer:focus-visible .stage25d-layer-card,
+.stage25d-layer:focus-visible .stage25d-layer-media {
+  outline: 2px solid rgba(138, 158, 255, 0.85);
+  outline-offset: 2px;
+}
+
 .stage25d-layers-canvas {
   position: absolute;
   inset: 0;
@@ -963,8 +995,16 @@
   padding: 16px 20px;
   border: 1px solid rgba(130, 152, 190, 0.18);
   border-radius: 10px;
-  background: rgba(11, 15, 23, 0.86);
+  background: rgba(11, 15, 23, 0.88);
   text-align: center;
+}
+
+.stage25d-empty-state.is-error {
+  border-color: rgba(212, 102, 102, 0.36);
+}
+
+.stage25d-empty-state.is-error .stage25d-slot-kicker {
+  color: #f0a8a8;
 }
 
 .stage25d-empty-state h3 {
@@ -1022,7 +1062,8 @@
 
 .stage25d-scrub-track {
   position: relative;
-  flex: 1 1 auto;
+  flex: 1 1 64px;
+  min-width: 48px;
   height: 4px;
   border-radius: 999px;
   background: rgba(130, 152, 190, 0.16);
@@ -1244,6 +1285,8 @@
 }
 
 .shot-bottom-meta {
+  min-width: 0;
+  max-width: 100%;
   color: #7c8ca5;
   font-size: 11px;
   white-space: nowrap;
@@ -1253,6 +1296,10 @@
 
 .shot-bottom-content {
   padding: 14px;
+}
+
+.shot-tab-panel[hidden] {
+  display: none;
 }
 
 .shot-composition-tray {
@@ -1369,6 +1416,20 @@
     padding: 14px 12px 24px;
   }
 
+  .shot-workbench-header {
+    padding: 10px 12px;
+  }
+
+  .shot-header-breadcrumbs {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .shot-header-controls {
+    width: 100%;
+    gap: 8px;
+  }
+
   .shot-workbench-main {
     grid-template-columns: 1fr;
   }
@@ -1384,6 +1445,33 @@
     max-height: 360px;
   }
 
+  .stage25d-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .stage25d-toolbar-left,
+  .stage25d-toolbar-right {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .stage25d-canvas-mat {
+    padding: 10px;
+  }
+
+  .stage25d-viewport {
+    min-height: 210px;
+    padding: 10px;
+  }
+
+  .stage25d-transport {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
   .shot-inspector-body,
   .shot-composition-cards,
   .stage25d-plane-strip {
@@ -1392,6 +1480,16 @@
 
   .shot-composition-summary {
     flex-direction: column;
+  }
+
+  .shot-composition-actions,
+  .shot-tab-list {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .shot-tab-btn {
+    padding: 9px 10px;
   }
 
   .shot-bottom-tabs {

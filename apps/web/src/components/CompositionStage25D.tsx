@@ -11,9 +11,12 @@ export interface CompositionStage25DProps {
   draft: ShotDraft;
   layers: ShotLayer[];
   assets: AssetRecord[];
+  loading?: boolean;
+  error?: string | null;
   selectedLayerId: string | null;
   onSelectLayer: (layerId: string | null) => void;
   onUpdateLayer?: (layerId: string, patch: PatchShotLayerInput) => Promise<ShotLayer | void> | void;
+  onRetryLayers?: () => void;
   onOpenLayersTab?: () => void;
   onOpenAssetsTab?: () => void;
 }
@@ -59,9 +62,12 @@ export default function CompositionStage25D({
   draft,
   layers,
   assets,
+  loading = false,
+  error = null,
   selectedLayerId,
   onSelectLayer,
   onUpdateLayer,
+  onRetryLayers,
   onOpenLayersTab,
   onOpenAssetsTab,
 }: CompositionStage25DProps) {
@@ -101,6 +107,13 @@ export default function CompositionStage25D({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    dragSessionRef.current = null;
+    setDragPreview(null);
+    setFailedImageIds({});
+    setPointerOffset({ x: 0, y: 0 });
+  }, [shot?.id]);
 
   const stageScale = viewportWidth / 1280;
 
@@ -367,7 +380,32 @@ export default function CompositionStage25D({
             </div>
           </div>
 
-          {layers.length === 0 ? (
+          {loading ? (
+            <div className="stage25d-empty-state" role="status">
+              <span className="stage25d-slot-kicker">2.5D COMPOSITION</span>
+              <h3>Loading shot composition...</h3>
+              <p>Fetching depth layers and asset bindings for {shotCode}.</p>
+            </div>
+          ) : error ? (
+            <div className="stage25d-empty-state is-error" role="alert">
+              <span className="stage25d-slot-kicker">STAGE LOAD ERROR</span>
+              <h3>Unable to load shot layers</h3>
+              <p>{error}</p>
+              {onRetryLayers && (
+                <div className="stage25d-slot-actions">
+                  <button type="button" className="stage25d-action-btn" onClick={onRetryLayers}>
+                    Retry
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : !shot ? (
+            <div className="stage25d-empty-state">
+              <span className="stage25d-slot-kicker">UNSAVED SHOT DRAFT</span>
+              <h3>Create this shot to compose layers</h3>
+              <p>Save the shot in the header first, then bind assets and 2.5D depth planes.</p>
+            </div>
+          ) : layers.length === 0 ? (
             <div className="stage25d-empty-state">
               <span className="stage25d-slot-kicker">2.5D COMPOSITION</span>
               <h3>No layers in this shot</h3>

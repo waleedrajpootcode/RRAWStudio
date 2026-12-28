@@ -12,6 +12,9 @@ interface AssetLibraryPanelProps {
   projectId: string;
   selectedAssetId?: string | null;
   onSelectAsset?: (asset: AssetRecord) => void;
+  onAssetMutated?: () => void;
+  onAssignToShot?: (asset: AssetRecord) => void;
+  canAssignToShot?: boolean;
 }
 
 type ImportState = "idle" | "validating" | "importing" | "success" | "error";
@@ -23,7 +26,7 @@ function formatError(err: unknown, fallback: string): string {
 }
 
 function formatBytes(bytes?: number | null): string {
-  if (!bytes || bytes <= 0) return "—";
+  if (!bytes || bytes <= 0) return "\u2014";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -33,7 +36,11 @@ export const AssetLibraryPanel: React.FC<AssetLibraryPanelProps> = ({
   projectId,
   selectedAssetId,
   onSelectAsset,
+  onAssetMutated,
+  onAssignToShot,
+  canAssignToShot = false,
 }) => {
+  const requestSeqRef = React.useRef(0);
   const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,17 +66,33 @@ export const AssetLibraryPanel: React.FC<AssetLibraryPanelProps> = ({
   const [savingEdit, setSavingEdit] = useState(false);
   const [editFeedback, setEditFeedback] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (selectedAssetId !== undefined) {
+      setActiveId(selectedAssetId);
+    }
+  }, [selectedAssetId]);
+
   const loadAssets = useCallback(async () => {
-    if (!projectId) return;
+    if (!projectId) {
+      setAssets([]);
+      return;
+    }
+    const reqId = ++requestSeqRef.current;
     setLoading(true);
     setError(null);
     try {
       const rows = await fetchProjectAssets(projectId, filters);
-      setAssets(rows);
+      if (reqId === requestSeqRef.current) {
+        setAssets(rows);
+      }
     } catch (err: unknown) {
-      setError(formatError(err, "Unable to load project assets."));
+      if (reqId === requestSeqRef.current) {
+        setError(formatError(err, "Unable to load project assets."));
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [projectId, filters]);
 
@@ -132,6 +155,7 @@ export const AssetLibraryPanel: React.FC<AssetLibraryPanelProps> = ({
       await loadAssets();
       setActiveId(created.id);
       onSelectAsset?.(created);
+      onAssetMutated?.();
     } catch (err: unknown) {
       setImportState("error");
       setImportMessage(formatError(err, "Import request failed."));
@@ -151,6 +175,7 @@ export const AssetLibraryPanel: React.FC<AssetLibraryPanelProps> = ({
       });
       setAssets((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       setEditFeedback("Metadata saved.");
+      onAssetMutated?.();
     } catch (err: unknown) {
       setEditFeedback(formatError(err, "Could not update asset."));
     } finally {
@@ -163,7 +188,7 @@ export const AssetLibraryPanel: React.FC<AssetLibraryPanelProps> = ({
       <div className="rraw-panel-header">
         <div>
           <h2>Asset Library</h2>
-          <p className="rraw-muted">Local-first project bin — source_path import and metadata persistence.</p>
+          <p className="rraw-muted">Local-first project bin &mdash; source_path import and metadata persistence.</p>
         </div>
         <button type="button" onClick={() => void loadAssets()} disabled={loading}>
           {loading ? "Loading..." : "Refresh"}
@@ -283,9 +308,9 @@ export const AssetLibraryPanel: React.FC<AssetLibraryPanelProps> = ({
                     {isMissing && <span className="rraw-badge-warn">Source file missing</span>}
                   </div>
                   <div className="rraw-asset-row__meta">
-                    <span>{asset.original_filename ?? "—"}</span>
+                    <span>{asset.original_filename ?? "\u2014"}</span>
                     <span>{asset.asset_type ?? "asset"}</span>
-                    <span>{asset.purpose ?? "—"}</span>
+                    <span>{asset.purpose ?? "\u2014"}</span>
                     <span>{asset.approval_status}</span>
                   </div>
                 </button>
@@ -299,34 +324,47 @@ export const AssetLibraryPanel: React.FC<AssetLibraryPanelProps> = ({
             <div className="rraw-empty">Select an asset to inspect metadata.</div>
           ) : (
             <>
-              <h3>Asset Details</h3>
+              <div className="rraw-details-head">
+                <h3>Asset Details</h3>
+                {onAssignToShot && (
+                  <button
+                    type="button"
+                    className="rraw-assign-button"
+                    disabled={!canAssignToShot}
+                    title={canAssignToShot ? "Bind this asset to the active shot layer stack" : "Select or save a shot first"}
+                    onClick={() => onAssignToShot(selectedAsset)}
+                  >
+                    + Stage in Shot
+                  </button>
+                )}
+              </div>
               <div className="rraw-preview-placeholder">
                 <span>Preview unavailable (local path only)</span>
               </div>
               {selectedAsset.technical_status === "missing" && (
-                <div className="rraw-warn-banner">Source file missing — verify local path before compositing.</div>
+                <div className="rraw-warn-banner">Source file missing &mdash; verify local path before compositing.</div>
               )}
               <dl className="rraw-meta-list">
-                <div><dt>Type</dt><dd>{selectedAsset.asset_type ?? "—"}</dd></div>
+                <div><dt>Type</dt><dd>{selectedAsset.asset_type ?? "\u2014"}</dd></div>
                 <div><dt>Technical Status</dt><dd>{selectedAsset.technical_status}</dd></div>
-                <div><dt>Original Filename</dt><dd>{selectedAsset.original_filename ?? "—"}</dd></div>
+                <div><dt>Original Filename</dt><dd>{selectedAsset.original_filename ?? "\u2014"}</dd></div>
                 <div>
                   <dt>Dimensions</dt>
                   <dd>
                     {selectedAsset.width && selectedAsset.height
                       ? `${selectedAsset.width} x ${selectedAsset.height}`
-                      : "—"}
+                      : "\u2014"}
                   </dd>
                 </div>
                 <div>
                   <dt>Duration</dt>
-                  <dd>{selectedAsset.duration_seconds != null ? `${selectedAsset.duration_seconds}s` : "—"}</dd>
+                  <dd>{selectedAsset.duration_seconds != null ? `${selectedAsset.duration_seconds}s` : "\u2014"}</dd>
                 </div>
                 <div><dt>File Size</dt><dd>{formatBytes(selectedAsset.file_size_bytes)}</dd></div>
                 <div><dt>Source Type</dt><dd>{selectedAsset.source_type ?? "local"}</dd></div>
                 <div>
                   <dt>Provider / Model</dt>
-                  <dd>{[selectedAsset.provider, selectedAsset.model].filter(Boolean).join(" / ") || "—"}</dd>
+                  <dd>{[selectedAsset.provider, selectedAsset.model].filter(Boolean).join(" / ") || "\u2014"}</dd>
                 </div>
               </dl>
 
