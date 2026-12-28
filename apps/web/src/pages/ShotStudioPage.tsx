@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+﻿import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useProject } from "../app/ProjectContext";
 import {
   createShot,
@@ -28,7 +28,8 @@ import { ApiHttpError, fetchProjectAssets, type AssetRecord } from "../api/asset
 import { AssetLibraryPanel } from "../components/AssetLibraryPanel";
 import { ShotLayerStackPanel } from "../components/ShotLayerStackPanel";
 import CompositionStage25D from "../components/CompositionStage25D";
-import "./ShotStudioPage.css";
+import "./ShotStudioPage.css";
+import { Milestone65WorkbenchDock } from "../components/Milestone65WorkbenchDock";
 
 type BottomTab = "assets" | "layers" | "composition";
 type InspectorSectionKey =
@@ -1095,7 +1096,11 @@ function InspectorGroup({
         </div>
         <span className="shot-inspector-chevron">{open ? "-" : "+"}</span>
       </button>
-      {open && <div className="shot-inspector-fields">{children}</div>}
+      {open && <div className="shot-inspector-fields">{children}
+      {/* M65_WORKBENCH_DOCK_START */}
+      <Milestone65WorkbenchDock shotId="shot_default" />
+      {/* M65_WORKBENCH_DOCK_END */}
+    </div>}
     </section>
   );
 }
@@ -1164,3 +1169,4 @@ function TextArea({
     </label>
   );
 }
+

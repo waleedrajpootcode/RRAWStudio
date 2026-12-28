@@ -1,0 +1,11 @@
+﻿=== RRAW M65 LIVE WORKFLOW (2026-12-28T09:13:20.6993484+00:00) ===
+INSP: OPENAPI_URL: http://127.0.0.1:8001/openapi.json
+INSP: SHOT_ENDPOINTS: {"/api/scenes/{scene_id}/shots": ["GET", "POST"], "/api/scenes/{scene_id}/shots/{shot_id}": ["PATCH"], "/api/shots/{shot_id}/layers": ["GET", "POST"], "/api/shot-layers/{layer_id}": ["DELETE", "PATCH"], "/api/m65/audio/{shot_id}": ["GET"], "/api/m65/shots/{shot_id}/animation": ["GET", "PUT"], "/api/m65/renders/{shot_id}": ["GET"]}
+INSP: M65_ENDPOINTS: {"/api/m65/health": ["GET"], "/api/m65/audio/generate": ["POST"], "/api/m65/audio/import": ["POST"], "/api/m65/audio/{shot_id}": ["GET"], "/api/m65/shots/{shot_id}/animation": ["GET", "PUT"], "/api/m65/renders": ["POST"], "/api/m65/renders/{job_id}/prepare": ["POST"], "/api/m65/renders/{job_id}/retry": ["POST"], "/api/m65/renders/{shot_id}": ["GET"]}
+INSP: DB_FILES: []
+INSP: SQLITE_REAL_SHOTS: []
+FFMPEG: FFMPEG_ENVIRONMENT_BLOCKED
+RESOLVED_SHOT_ID= | SOURCE=none
+STEP [HEALTH] PASS | GET http://127.0.0.1:8001/api/m65/health | {"status":"ok","ffmpeg":{"available":false,"path":null},"db_path":"D:\\RRAWStudio\\storage\\rraw_studio.db"}
+WORKFLOW_SKIPPED=NO_REAL_SHOT_FOUND_IN_SQLITE
+BACKEND_UNIT: BACKEND_UNIT_PASS

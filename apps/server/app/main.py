@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+﻿from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.projects import router as projects_router
@@ -49,3 +49,8 @@ def health():
         "service": "rraw-studio-api",
         "version": "0.1.0",
     }
+
+
+# Milestone 65 additive router mount
+from .routers import milestone65 as milestone65_router
+app.include_router(milestone65_router.router)

@@ -28,3 +28,5 @@ storage/renders/*
 .idea/
 .DS_Store
 Thumbs.db
+
+*.db

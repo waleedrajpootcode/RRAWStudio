@@ -1,0 +1,32 @@
+﻿=== RRAW M65 INTEGRATION & LIVE VERIFY (2026-12-28T08:57:38.2468071+00:00) ===
+UI_FILE: apps\web\src\pages\ShotStudioPage.tsx (1166 lines)
+UI_FILE: apps\web\src\pages\ShotStudioPage.css (1500 lines)
+UI_FILE: apps\web\src\components\CompositionStage25D.tsx (480 lines)
+UI_FILE: apps\web\src\components\ShotLayerStackPanel.tsx (489 lines)
+UI_FILE: apps\web\src\components\AssetLibraryPanel.tsx (401 lines)
+UI_FILE: apps\web\src\m65\milestone65.ts (126 lines)
+UNTRACKED_DIR: backend (2 files) - INSPECTED ONLY, NOT MODIFIED
+UNTRACKED_DIR: frontend (1 files) - INSPECTED ONLY, NOT MODIFIED
+SHOT_PAGE_HAS_M65_IMPORT=False
+SHOT_PAGE_EXPORTS=export default function ShotStudioPage() {
+CREATED_COMPONENT=D:\RRAWStudio\apps\web\src\components\Milestone65WorkbenchDock.tsx
+PATCHED_SHOT_STUDIO_PAGE=True
+ROUTER_DIAG: INCLUDED_COUNT: 12 | INCLUDED_ATTRS: ['__annotations__', '__call__', '__class__', '__dataclass_fields__', '__dataclass_params__', '__delattr__', '__dict__', '__dir__', '__doc__', '__eq__', '__format__', '__ge__', '__getattribute__', '__getstate__', '__gt__', '__hash__', '__init__', '__init_subclass__', '__le__', '__lt__', '__match_args__', '__module__', '__ne__', '__new__', '__reduce__', '__reduce_ex__', '__repr__', '__setattr__', '__sizeof__', '__str__', '__subclasshook__', '__weakref__', '_build_effective_context', '_effective_candidates', '_effective_candidates_version', '_effective_low_priority_routes', '_effective_low_priority_routes_version', '_effective_routes_lock', '_handle_selected', '_match', 'effective_candidates', 'effective_low_priority_routes', 'effective_route_contexts', 'handle', 'include_context', 'matches', 'original_router', 'url_path_for'] | INCLUDED_REPRS: ["_IncludedRouter(original_router=<fastapi.routing.APIRouter object at 0x000001B37218E7E0>, include_context=_RouterIncludeContext(included_router=<fastapi.routing.APIRouter object at 0x000001B37218E7E0>, prefix='', tags=[], dependencies=[], default_response_class=<fastapi.datastructures.DefaultPlaceholder object at 0x000001B371FBCEF0>, responses={}, callbacks=[], deprecated=None, include_in_schema=True, generate_unique_id_function=<fastapi.datastructures.DefaultPlaceholder object at 0x000001B371FBCF50>, strict_content_type=True, dependency_overrides_provider=<fastapi.applications.FastAPI object at 0x000001B371E0D550>), _effective_candidates=[], _effective_candidates_version=None, _effective_low_priority_routes=[], _effective_low_priority_routes_version=None)", "_IncludedRouter(original_router=<fastapi.routing.APIRouter object at 0x000001B3721B8F20>, include_context=_RouterIncludeContext(included_router=<fastapi.routing.APIRouter object at 0x000001B3721B8F20>, prefix='', tags=[], dependencies=[], default_response_class=<fastapi.datastructures.DefaultPlaceholder object at 0x000001B371FBCEF0>, responses={}, callbacks=[], deprecated=None, include_in_schema=True, generate_unique_id_function=<fastapi.datastructures.DefaultPlaceholder object at 0x000001B371FBCF50>, strict_content_type=True, dependency_overrides_provider=<fastapi.applications.FastAPI object at 0x000001B371E0D550>), _effective_candidates=[], _effective_candidates_version=None, _effective_low_priority_routes=[], _effective_low_priority_routes_version=None)", "_IncludedRouter(original_router=<fastapi.routing.APIRouter object at 0x000001B3721E2CC0>, include_context=_RouterIncludeContext(included_router=<fastapi.routing.APIRouter object at 0x000001B3721E2CC0>, prefix='', tags=[], dependencies=[], default_response_class=<fastapi.datastructures.DefaultPlaceholder object at 0x000001B371FBCEF0>, responses={}, callbacks=[], deprecated=None, include_in_schema=True, generate_unique_id_function=<fastapi.datastructures.DefaultPlaceholder object at 0x000001B371FBCF50>, strict_content_type=True, dependency_overrides_provider=<fastapi.applications.FastAPI object at 0x000001B371E0D550>), _effective_candidates=[], _effective_candidates_version=None, _effective_low_priority_routes=[], _effective_low_priority_routes_version=None)"] | M65_ROUTER_ID: 1870225353920 | OPENAPI_M65_COUNT: 9 ['/api/m65/audio/generate', '/api/m65/audio/import', '/api/m65/audio/{shot_id}', '/api/m65/health', '/api/m65/renders', '/api/m65/renders/{job_id}/prepare', '/api/m65/renders/{job_id}/retry', '/api/m65/renders/{shot_id}', '/api/m65/shots/{shot_id}/animation']
+FFMPEG_ENVIRONMENT_BLOCKED
+WEB_BUILD_EXIT=1
+WEB_BUILD_TAIL:  | > web@1.0.0 build | > tsc --noEmit && vite build |  | src/components/Milestone65WorkbenchDock.tsx(70,16): error TS2339: Property 'getAnimation' does not exist on type '{ health(): Promise<any>; listAudio(shotId: string): Promise<AudioTrackRecord[]>; generateAudio(payload: { shot_id: string; speaker: string; text: string; provider: string; voice: string; }): Promise<...>; ... 5 more ...; retryRender(jobId: string): Promise<...>; }'.
+LIVE_8001_ERROR: The remote server returned an error: (404) Not Found.
+BROWSER_AUTOMATION_AVAILABLE=False
+=== CLOSING M65 TS & LIVE :8001 GAPS (2026-12-28T08:59:19.6690180+00:00) ===
+PATCHED_M65_TS_GET_ANIMATION=True
+WEB_BUILD_EXIT=1
+WEB_BUILD_TAIL: src/m65/milestone65.ts(94,43): error TS1005: ',' expected. | src/m65/milestone65.ts(95,36): error TS1005: ',' expected. | src/m65/milestone65.ts(95,46): error TS1005: ',' expected. | src/m65/milestone65.ts(95,52): error TS1005: ',' expected. | src/m65/milestone65.ts(95,55): error TS1005: ',' expected. | src/m65/milestone65.ts(95,57): error TS1005: ',' expected.
+PORT_8001_LISTENERS_PIDS=10316
+LIVE_8001_PRECHECK_ERR: The remote server returned an error: (404) Not Found.
+LIVE_8001_ERROR: The remote server returned an error: (404) Not Found.
+=== FIX M65.TS & RECHECK :8001 (2026-12-28T09:00:45.7272816+00:00) ===
+REPAIRED_M65_TS_GET_ANIMATION=True
+WEB_BUILD_EXIT=0
+WEB_BUILD_TAIL: computing gzip size... | dist/index.html                   0.39 kB Ôöé gzip:  0.27 kB | dist/assets/index-BwNrUONJ.css   54.86 kB Ôöé gzip: 11.27 kB | dist/assets/index-BHVXcC21.js   326.83 kB Ôöé gzip: 93.97 kB |  | [32mÔ£ô built in 1.71s[39m
+PORT_8001_PID=10316 | CMD="C:\Users\as\AppData\Local\Programs\Python\Python312\python.exe" -m uvicorn app.main:app --port 8001
+PORT_8001_API_HEALTH: {"status":"ok","service":"rraw-studio-api","version":"0.1.0"}

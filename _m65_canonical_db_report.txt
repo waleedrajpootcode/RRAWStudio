@@ -1,0 +1,41 @@
+﻿=== RRAW M65 CANONICAL DB ALIGNMENT (2026-12-28T09:23:40.0835193+00:00) ===
+CANONICAL_DB_EXISTS=True | SIZE=180224
+WRONG_DB_EXISTS=False
+INSP: CONN_DATABASE_PATH: D:\RRAWStudio\storage\rraw.sqlite3 EXISTS: True
+INSP: TABLES: ['asset_references', 'assets', 'chapters', 'characters', 'episodes', 'projects', 'scenes', 'schema_version', 'shot_layers', 'shots', 'stories', 'universes']
+INSP: TABLE_COUNT asset_references: 0
+INSP: TABLE_COUNT assets: 3
+INSP: TABLE_COUNT chapters: 1
+INSP: TABLE_COUNT characters: 1
+INSP: TABLE_COUNT episodes: 1
+INSP: TABLE_COUNT projects: 2
+INSP: TABLE_COUNT scenes: 1
+INSP: TABLE_COUNT schema_version: 7
+INSP: TABLE_COUNT shot_layers: 1
+INSP: TABLE_COUNT shots: 1
+INSP: TABLE_COUNT stories: 1
+INSP: TABLE_COUNT universes: 1
+INSP: SAMPLE projects cols=['id', 'name', 'description', 'status', 'created_at', 'updated_at']: [('9ade5dd8-cabf-4fb3-889b-68d3ca7b9663', 'RRAW First Project', 'Updated project description', 'archived', '2026-10-27T10:11:43.573133+00:00', '2026-10-27T10:34:48.660311+00:00'), ('79d6ef40-cc02-4103-9db3-629d4baeb80c', 'RRAW Test Production', 'First end-to-end RRAW production workspace test', 'active', '2026-10-27T12:15:06.070219+00:00', '2026-10-27T12:15:06.070219+00:00')]
+INSP: SAMPLE scenes cols=['id', 'chapter_id', 'scene_number', 'title', 'location', 'time_of_day', 'characters', 'actions', 'dialogue', 'emotion', 'lighting', 'atmosphere', 'camera_audio_intent', 'continuity', 'status', 'created_at', 'updated_at']: [('2fe16e0d-fa52-4037-aff5-e8bc5a82d9b5', '61f42cbd-8c74-47b5-8497-2d3492713789', 1, 'Scene 1', '', '', '', '', '', '', '', '', '', '', 'draft', '2026-12-27T11:45:34.926642+00:00', '2026-12-27T11:45:34.926642+00:00')]
+INSP: SAMPLE shots cols=['id', 'scene_id', 'shot_number', 'title', 'duration', 'camera', 'composition', 'characters', 'poses', 'emotion', 'dialogue', 'background', 'midground', 'foreground', 'effects', 'lighting', 'motion', 'transition', 'music', 'sfx', 'render_settings', 'status', 'created_at', 'updated_at']: [('f0478775-9c44-4c4f-9e9a-8025110af457', '2fe16e0d-fa52-4037-aff5-e8bc5a82d9b5', 1, 'RRAW Layer Integration Test Shot', 3.0, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'draft', '2026-12-27T17:19:02.755618+00:00', '2026-12-27T17:19:02.755618+00:00')]
+ROUTER_PATCHED=True
+SVC_HAS_RRAW_STUDIO_DB=False
+ENSURE: RESOLVED_M65_DB: D:\RRAWStudio\storage\rraw.sqlite3
+ENSURE: CANONICAL_TABLES_AFTER: ['asset_references', 'assets', 'chapters', 'characters', 'episodes', 'projects', 'scenes', 'schema_version', 'shot_layers', 'shots', 'stories', 'universes']
+ENSURE: HAS_audio_tracks: False
+ENSURE: HAS_shot_animations: False
+ENSURE: HAS_render_jobs: False
+PORT_8001_STILL_OCCUPIED_SKIP_START
+HTTP [API_HEALTH] PASS | GET http://127.0.0.1:8001/api/health | {"status":"ok","service":"rraw-studio-api","version":"0.1.0"}
+HTTP [M65_HEALTH] PASS | GET http://127.0.0.1:8001/api/m65/health | {"status":"ok","ffmpeg":{"available":false,"path":null},"db_path":"D:\\RRAWStudio\\storage\\rraw_studio.db"}
+HTTP [OPENAPI] PASS | GET http://127.0.0.1:8001/openapi.json | {"openapi":"3.1.0","info":{"title":"RRAW Studio API","version":"0.1.0"},"paths":{"/api/projects/{project_id}":{"get":{"tags":["projects"],"summary":"Get Project","operationId":"get_project_api_projects__project_id__get","parameters":["@{name=project_id; in=path; required=True; sc...
+REAL_SHOT_ID='f0478775-9c44-4c4f-9e9a-8025110af457'
+HTTP [ANIM_SAVE] PASS | PUT http://127.0.0.1:8001/api/m65/shots/f0478775-9c44-4c4f-9e9a-8025110af457/animation | {"shot_id":"f0478775-9c44-4c4f-9e9a-8025110af457","duration_sec":5.0,"fps":24,"preset":"ken-burns-in","updated_at":"2026-12-28T09:23:44.389908+00:00"}
+HTTP [ANIM_READ] PASS | GET http://127.0.0.1:8001/api/m65/shots/f0478775-9c44-4c4f-9e9a-8025110af457/animation | {"shot_id":"f0478775-9c44-4c4f-9e9a-8025110af457","duration_sec":5.0,"fps":24,"preset":"ken-burns-in","updated_at":"2026-12-28T09:23:44.389908+00:00","keyframes":[{"timeSec":0},{"timeSec":5}],"tracks":[]}
+HTTP [AUDIO_READ] PASS | GET http://127.0.0.1:8001/api/m65/audio/f0478775-9c44-4c4f-9e9a-8025110af457 | 
+HTTP [AUDIO_GEN] PASS | POST http://127.0.0.1:8001/api/m65/audio/generate | {"id":"aud_5e8abddcf41b","shot_id":"f0478775-9c44-4c4f-9e9a-8025110af457","status":"failed","provider_result":{"provider":"piper","voice":"en_US-lessac-medium","status":"unavailable","error":"Piper binary or model not configured"},"file_path":null}
+HTTP [RENDER_CREATE_FAIL] PASS | POST http://127.0.0.1:8001/api/m65/renders | {"id":"rnd_698252976008","shot_id":"f0478775-9c44-4c4f-9e9a-8025110af457","status":"failed","output_path":"D:\\RRAWStudio\\storage\\renders\\f0478775-9c44-4c4f-9e9a-8025110af457\\rnd_698252976008_prep.mp4","ffmpeg_args":["ffmpeg","-y","-f","lavfi","-i","color=c=black:s=1920x1080:...
+HTTP [RENDER_RETRY] PASS | POST http://127.0.0.1:8001/api/m65/renders/rnd_698252976008/retry | {"id":"rnd_698252976008","shot_id":"f0478775-9c44-4c4f-9e9a-8025110af457","status":"pending","attempts":1,"config_json":"{\"shot_id\": \"f0478775-9c44-4c4f-9e9a-8025110af457\", \"audio_track_id\": null, \"width\": 1920, \"height\": 1080, \"fps\": 24, \"codec\": \"libx264\", \"sim...
+HTTP [RENDER_PREPARE] PASS | POST http://127.0.0.1:8001/api/m65/renders/rnd_698252976008/prepare | {"id":"rnd_698252976008","shot_id":"f0478775-9c44-4c4f-9e9a-8025110af457","status":"completed","attempts":2,"config_json":"{\"shot_id\": \"f0478775-9c44-4c4f-9e9a-8025110af457\", \"audio_track_id\": null, \"width\": 1920, \"height\": 1080, \"fps\": 24, \"codec\": \"libx264\", \"s...
+HTTP [RENDER_READBACK] PASS | GET http://127.0.0.1:8001/api/m65/renders/f0478775-9c44-4c4f-9e9a-8025110af457 | {"id":"rnd_698252976008","shot_id":"f0478775-9c44-4c4f-9e9a-8025110af457","status":"completed","attempts":2,"config_json":"{\"shot_id\": \"f0478775-9c44-4c4f-9e9a-8025110af457\", \"audio_track_id\": null, \"width\": 1920, \"height\": 1080, \"fps\": 24, \"codec\": \"libx264\", \"s...
+FFMPEG=FFMPEG_ENVIRONMENT_BLOCKED
