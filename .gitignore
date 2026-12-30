@@ -30,3 +30,6 @@ storage/renders/*
 Thumbs.db
 
 *.db
+
+# Temporary M90 production test asset
+_m90_real_visual_test.png

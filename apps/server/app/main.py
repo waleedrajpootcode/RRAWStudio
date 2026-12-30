@@ -54,3 +54,20 @@ def health():
 # Milestone 65 additive router mount
 from .routers import milestone65 as milestone65_router
 app.include_router(milestone65_router.router)
+
+# === M90 Production Router (auto-added) ===
+try:
+    from .m90.router import router as m90_production_router
+except Exception:
+    try:
+        from m90.router import router as m90_production_router
+    except Exception:
+        try:
+            from app.m90.router import router as m90_production_router
+        except Exception as _m90_err:
+            print(f"[m90] router registration skipped: {_m90_err}")
+            m90_production_router = None
+if m90_production_router is not None:
+    app.include_router(m90_production_router)
+# === End M90 ===
+
