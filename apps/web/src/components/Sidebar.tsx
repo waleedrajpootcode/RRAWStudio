@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 type NavItem = {
   label: string;
   icon: ReactNode;
+  available?: boolean;
 };
 
 function NavIcon({ label }: { label: string }) {
@@ -124,6 +125,12 @@ function NavIcon({ label }: { label: string }) {
           <path d="M5 15v4h14v-4" />
         </svg>
       );
+    case "AI Studio":
+      return (
+        <svg {...common}>
+          <path d="M12 3l1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5z" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -131,19 +138,20 @@ function NavIcon({ label }: { label: string }) {
 
 const navItems: NavItem[] = [
   { label: "Dashboard", icon: <NavIcon label="Dashboard" /> },
+  { label: "AI Studio", icon: <NavIcon label="AI Studio" /> },
   { label: "Projects", icon: <NavIcon label="Projects" /> },
   { label: "Universe", icon: <NavIcon label="Universe" /> },
   { label: "Characters", icon: <NavIcon label="Characters" /> },
   { label: "Story", icon: <NavIcon label="Story" /> },
   { label: "Episodes", icon: <NavIcon label="Episodes" /> },
-  { label: "Scenes", icon: <NavIcon label="Scenes" /> },
+  { label: "Scenes", icon: <NavIcon label="Scenes" />, available: false },
   { label: "Shots", icon: <NavIcon label="Shots" /> },
-  { label: "Assets", icon: <NavIcon label="Assets" /> },
-  { label: "Audio", icon: <NavIcon label="Audio" /> },
-  { label: "Animation", icon: <NavIcon label="Animation" /> },
-  { label: "Timeline", icon: <NavIcon label="Timeline" /> },
+  { label: "Assets", icon: <NavIcon label="Assets" />, available: false },
+  { label: "Audio", icon: <NavIcon label="Audio" />, available: false },
+  { label: "Animation", icon: <NavIcon label="Animation" />, available: false },
+  { label: "Timeline", icon: <NavIcon label="Timeline" />, available: false },
   { label: "Render", icon: <NavIcon label="Render" /> },
-  { label: "Exports", icon: <NavIcon label="Exports" /> },
+  { label: "Exports", icon: <NavIcon label="Exports" />, available: false },
 ];
 
 type SidebarProps = {
@@ -175,7 +183,10 @@ export default function Sidebar({
           <button
             className={`nav-item${activeItem === item.label ? " active" : ""}`}
             key={item.label}
+            disabled={item.available === false}
+            title={item.available === false ? "Not available as a standalone page" : undefined}
             onClick={() => {
+              if (item.available === false) return;
               onSelect(item.label);
               onClose();
             }}
@@ -183,6 +194,9 @@ export default function Sidebar({
           >
             <span className="nav-icon">{item.icon}</span>
             <span>{item.label}</span>
+            {item.available === false && (
+              <span style={{ marginLeft: "auto", fontSize: "10px", opacity: 0.55 }}>N/A</span>
+            )}
           </button>
         ))}
       </nav>

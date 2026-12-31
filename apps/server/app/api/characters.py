@@ -60,11 +60,7 @@ def _get_project(connection, project_id: str):
 def _get_character(connection, project_id: str, character_id: str):
     return connection.execute(
         """
-        SELECT id, project_id, name, role, age, personality, appearance,
-               hair, eyes, skin, body, clothing, colors, visual_style,
-               voice, relationships, character_arc, facts,
-               created_at, updated_at
-        FROM characters
+        SELECT * FROM characters
         WHERE id = ? AND project_id = ?
         """,
         (character_id, project_id),
@@ -81,11 +77,7 @@ def list_characters(project_id: str):
 
     characters = connection.execute(
         """
-        SELECT id, project_id, name, role, age, personality, appearance,
-               hair, eyes, skin, body, clothing, colors, visual_style,
-               voice, relationships, character_arc, facts,
-               created_at, updated_at
-        FROM characters
+        SELECT * FROM characters
         WHERE project_id = ?
         ORDER BY created_at DESC
         """,

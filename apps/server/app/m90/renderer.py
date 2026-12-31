@@ -10,6 +10,9 @@ from .readiness import compute_readiness, _asset_path
 
 RENDER_ROOT = Path(os.environ.get('RRAW_RENDER_ROOT', r'D:\RRAWStudio\storage\renders'))
 
+# M100: subtitle directory (mirrors routers/subtitles.py path resolution)
+SUB_DIR = Path(__file__).resolve().parents[4] / 'storage' / 'subtitles'
+
 
 def _find_layers(conn, shot_id):
     t = db.find_layer_table(conn)
@@ -154,6 +157,17 @@ def build_render_command(shot_id: str, layers: List[Dict], audio: List[Dict],
         cmd.extend(['-i', path])
         if audio_idx is None: audio_idx = input_idx
         input_idx += 1
+
+    # M100_SUBTITLE_INJECT: conditional subtitle burn-in
+    srt_file = SUB_DIR / f"{shot_id}.srt"
+    if srt_file.is_file():
+        _bs = chr(92)
+        sp = str(srt_file).replace(_bs, '/')
+        if len(sp) >= 2 and sp[1] == ':':
+            sp = sp[0] + _bs + ':' + sp[2:]
+        sp = sp.replace("'", _bs + "'")
+        filters.append(f"[{current}]subtitles='{sp}'[vsub]")
+        current = 'vsub'
 
     cmd.extend(['-filter_complex', ';'.join(filters)])
     cmd.extend(['-map', f'[{current}]'])

@@ -8,11 +8,15 @@ import CharactersPage from "../pages/CharactersPage";
 import StoryPage from "../pages/StoryPage";
 import EpisodesPage from "../pages/EpisodesPage";
 import ShotStudioPage from "../pages/ShotStudioPage";
+import AIStudioPage from "../pages/AIStudio";
+import RenderCenter from "../m90/RenderCenter";
 import { ProjectProvider } from "./ProjectContext";
 
 const routeMap: Record<string, string> = {
   "/": "Dashboard",
   "/projects": "Projects",
+  "/ai-studio": "AI Studio",
+  "/render": "Render",
 };
 
 function projectIdFromPath(pathname: string) {
@@ -45,35 +49,75 @@ function projectIdFromShotsPath(pathname: string) {
   return match?.[1] ?? null;
 }
 
+function projectIdFromRenderPath(pathname: string) {
+  const match = pathname.match(/^\/projects\/([^/]+)\/render$/);
+  return match?.[1] ?? null;
+}
+
+function projectIdFromAIStudioPath(pathname: string) {
+  const match = pathname.match(/^\/projects\/([^/]+)\/ai-studio$/);
+  return match?.[1] ?? null;
+}
+
 const pathForItem: Record<string, string> = {
   Dashboard: "/",
   Projects: "/projects",
+  "AI Studio": "/ai-studio",
   Universe: "/universe",
   Characters: "/characters",
   Story: "/story",
   Episodes: "/episodes",
   Shots: "/shots",
+  Render: "/render",
 };
 
+const projectScopedSlugForItem: Record<string, string> = {
+  Universe: "universe",
+  Characters: "characters",
+  Story: "story",
+  Episodes: "episodes",
+  Shots: "shots",
+  Render: "render",
+  "AI Studio": "ai-studio",
+};
+
+const projectFallbackPaths = new Set([
+  "/universe",
+  "/characters",
+  "/story",
+  "/episodes",
+  "/shots",
+  "/render",
+  "/ai-studio",
+]);
+
 function itemFromPath(pathname: string) {
-  if (projectIdFromUniversePath(pathname)) {
+  if (projectIdFromUniversePath(pathname) || pathname === "/universe") {
     return "Universe";
   }
 
-  if (projectIdFromCharactersPath(pathname)) {
+  if (projectIdFromCharactersPath(pathname) || pathname === "/characters") {
     return "Characters";
   }
 
-  if (projectIdFromStoryPath(pathname)) {
+  if (projectIdFromStoryPath(pathname) || pathname === "/story") {
     return "Story";
   }
 
-  if (projectIdFromEpisodesPath(pathname)) {
+  if (projectIdFromEpisodesPath(pathname) || pathname === "/episodes") {
     return "Episodes";
   }
 
-  if (projectIdFromShotsPath(pathname)) {
+  if (projectIdFromShotsPath(pathname) || pathname === "/shots") {
     return "Shots";
+  }
+
+  if (projectIdFromRenderPath(pathname) || pathname === "/render") {
+    return "Render";
+  }
+
+  if (projectIdFromAIStudioPath(pathname) || pathname === "/ai-studio") {
+    return "AI Studio";
   }
 
   if (projectIdFromPath(pathname)) {
@@ -100,43 +144,6 @@ export default function AppShell() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  function handleSelect(item: string) {
-    const nextPath = pathForItem[item];
-
-    if (!nextPath) {
-      setActiveItem(item);
-      return;
-    }
-
-    const currentProjectId =
-      projectIdFromPath(pathname) ??
-      projectIdFromUniversePath(pathname) ??
-      projectIdFromCharactersPath(pathname) ??
-      projectIdFromStoryPath(pathname) ??
-      projectIdFromEpisodesPath(pathname) ??
-      projectIdFromShotsPath(pathname);
-
-    const resolvedPath =
-      item === "Universe" && currentProjectId
-        ? `/projects/${currentProjectId}/universe`
-        : item === "Characters" && currentProjectId
-          ? `/projects/${currentProjectId}/characters`
-          : item === "Story" && currentProjectId
-            ? `/projects/${currentProjectId}/story`
-            : item === "Episodes" && currentProjectId
-              ? `/projects/${currentProjectId}/episodes`
-              : item === "Shots" && currentProjectId
-                ? `/projects/${currentProjectId}/shots`
-                : nextPath;
-
-    if (resolvedPath && window.location.pathname !== resolvedPath) {
-      window.history.pushState({}, "", resolvedPath);
-      window.dispatchEvent(new PopStateEvent("popstate"));
-    }
-
-    setActiveItem(item);
-  }
-
   const storedProjectId =
     typeof window !== "undefined"
       ? (window.localStorage.getItem("rraw.activeProjectId") ||
@@ -145,14 +152,18 @@ export default function AppShell() {
          null)
       : null;
 
-  const projectId =
+  const urlProjectId =
     projectIdFromPath(pathname) ??
     projectIdFromUniversePath(pathname) ??
     projectIdFromCharactersPath(pathname) ??
     projectIdFromStoryPath(pathname) ??
     projectIdFromEpisodesPath(pathname) ??
     projectIdFromShotsPath(pathname) ??
-    (pathname === "/shots" ? storedProjectId : null);
+    projectIdFromRenderPath(pathname) ??
+    projectIdFromAIStudioPath(pathname);
+
+  const projectId =
+    urlProjectId ?? (projectFallbackPaths.has(pathname) ? storedProjectId : null);
 
   useEffect(() => {
     if (projectId && typeof window !== "undefined") {
@@ -160,17 +171,74 @@ export default function AppShell() {
     }
   }, [projectId]);
 
-  const isUniverseRoute = Boolean(projectIdFromUniversePath(pathname));
-  const isCharactersRoute = Boolean(projectIdFromCharactersPath(pathname));
-  const isStoryRoute = Boolean(projectIdFromStoryPath(pathname));
-  const isEpisodesRoute = Boolean(projectIdFromEpisodesPath(pathname));
+  function handleSelect(item: string) {
+    const nextPath = pathForItem[item];
+
+    if (!nextPath) {
+      return;
+    }
+
+    const currentProjectId = urlProjectId ?? storedProjectId;
+    const slug = projectScopedSlugForItem[item];
+    let resolvedPath = nextPath;
+
+    if (slug) {
+      if (currentProjectId) {
+        resolvedPath = `/projects/${currentProjectId}/${slug}`;
+      } else if (item !== "Render" && item !== "AI Studio") {
+        resolvedPath = "/projects";
+      }
+    }
+
+    if (resolvedPath && window.location.pathname !== resolvedPath) {
+      window.history.pushState({}, "", resolvedPath);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }
+
+    setActiveItem(resolvedPath === "/projects" ? "Projects" : item);
+  }
+
+  const isUniverseRoute = Boolean(
+    projectIdFromUniversePath(pathname) || pathname === "/universe",
+  );
+  const isCharactersRoute = Boolean(
+    projectIdFromCharactersPath(pathname) || pathname === "/characters",
+  );
+  const isStoryRoute = Boolean(
+    projectIdFromStoryPath(pathname) || pathname === "/story",
+  );
+  const isEpisodesRoute = Boolean(
+    projectIdFromEpisodesPath(pathname) || pathname === "/episodes",
+  );
   const isShotsRoute = Boolean(
     projectIdFromShotsPath(pathname) || pathname === "/shots",
+  );
+  const isRenderRoute = Boolean(
+    projectIdFromRenderPath(pathname) || pathname === "/render",
+  );
+  const isAIStudioRoute = Boolean(
+    projectIdFromAIStudioPath(pathname) || pathname === "/ai-studio",
   );
 
   return (
     <StudioLayout activeItem={activeItem} onSelect={handleSelect}>
-      {projectId ? (
+      {isAIStudioRoute ? (
+        projectId ? (
+          <ProjectProvider projectId={projectId}>
+            <AIStudioPage activeProjectId={projectId} />
+          </ProjectProvider>
+        ) : (
+          <AIStudioPage activeProjectId={null} />
+        )
+      ) : isRenderRoute ? (
+        projectId ? (
+          <ProjectProvider projectId={projectId}>
+            <RenderCenter />
+          </ProjectProvider>
+        ) : (
+          <RenderCenter />
+        )
+      ) : projectId ? (
         <ProjectProvider projectId={projectId}>
           {isUniverseRoute ? (
             <UniversePage />
@@ -186,7 +254,7 @@ export default function AppShell() {
             <ProjectWorkspacePage />
           )}
         </ProjectProvider>
-      ) : activeItem === "Projects" ? (
+      ) : activeItem === "Projects" || projectFallbackPaths.has(pathname) ? (
         <ProjectsPage />
       ) : (
         <DashboardPage />

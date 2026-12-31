@@ -71,3 +71,36 @@ if m90_production_router is not None:
     app.include_router(m90_production_router)
 # === End M90 ===
 
+# === M100 AI Partner + Character DNA + Subtitles (additive) ===
+try:
+    from .routers import ai_partner as _m100_ai_partner
+    app.include_router(_m100_ai_partner.router)
+    from .routers import character_dna as _m100_char_dna
+    app.include_router(_m100_char_dna.router)
+    from .routers import subtitles as _m100_subtitles
+    app.include_router(_m100_subtitles.router)
+    print("[m100] AI Partner, Character DNA, Subtitles routers mounted")
+    # M100_AI_PARTNER_MOUNTED
+except Exception as _m100_err:
+    print(f"[m100] router mount skipped: {_m100_err}")
+# === End M100 ===
+
+# === M100 G6 AI Roles (additive, safe) ===
+try:
+    from .routers import ai_roles as _m100_ai_roles
+    app.include_router(_m100_ai_roles.router)
+    print("[m100] AI Roles router mounted (10 role templates)")
+    # M100_AI_ROLES_MOUNTED
+except Exception as _m100_roles_err:
+    print(f"[m100] ai_roles mount skipped: {_m100_roles_err}")
+# === End M100 G6 ===
+
+# === M100 G1 AI Provider Onboarding (additive, safe) ===
+try:
+    from .routers import ai_provider as _m100_ai_provider
+    app.include_router(_m100_ai_provider.router)
+    print("[m100] AI Provider Onboarding router mounted")
+    # M100_AI_PROVIDER_MOUNTED
+except Exception as _m100_prov_err:
+    print(f"[m100] ai_provider mount skipped: {_m100_prov_err}")
+# === End M100 G1 ===

@@ -90,3 +90,8 @@ def ensure_schema() -> Dict[str, Any]:
         return {"success": True, "message": "M90 tables ensured"}
     finally:
         conn.close()
+
+@router.post("/export/{plan_id}/execute")
+def execute_export(plan_id: str, project_id: Optional[str] = None) -> Dict[str, Any]:
+    from .export import execute_export_plan
+    return execute_export_plan(project_id or "", plan_id)

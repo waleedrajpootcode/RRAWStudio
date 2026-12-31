@@ -1,7 +1,7 @@
 from .connection import get_connection
 
 
-CURRENT_SCHEMA_VERSION = 8
+CURRENT_SCHEMA_VERSION = 9
 
 
 def _migration_1(connection) -> None:
@@ -330,6 +330,61 @@ def _migration_8(connection) -> None:
         _ensure_column(connection, "render_jobs", "ffmpeg_status", "TEXT NOT NULL DEFAULT 'unknown'")
 
 
+def _migration_9(connection) -> None:
+    existing = {r[1] for r in connection.execute("PRAGMA table_info(characters)")}
+    new_cols = [
+        ("canonical_prompt", "TEXT NOT NULL DEFAULT ''"),
+        ("negative_prompt", "TEXT NOT NULL DEFAULT ''"),
+        ("consistency_instructions", "TEXT NOT NULL DEFAULT ''"),
+        ("emotions", "TEXT NOT NULL DEFAULT ''"),
+        ("speech_style", "TEXT NOT NULL DEFAULT ''"),
+        ("\"references\"", "TEXT NOT NULL DEFAULT ''"),
+        ("abilities", "TEXT NOT NULL DEFAULT ''"),
+        ("weaknesses", "TEXT NOT NULL DEFAULT ''"),
+        ("accessories", "TEXT NOT NULL DEFAULT ''"),
+    ]
+    for col, typ in new_cols:
+        if col not in existing:
+            connection.execute(f"ALTER TABLE characters ADD COLUMN {col} {typ}")
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS ai_conversations (
+            id TEXT PRIMARY KEY,
+            project_id TEXT,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            context_json TEXT DEFAULT '{}',
+            created_at TEXT NOT NULL
+        )
+    """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS story_memory (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            episode_id TEXT,
+            kind TEXT NOT NULL,
+            summary TEXT NOT NULL DEFAULT '',
+            key_events TEXT NOT NULL DEFAULT '',
+            conflicts TEXT NOT NULL DEFAULT '',
+            twists TEXT NOT NULL DEFAULT '',
+            themes TEXT NOT NULL DEFAULT '',
+            characters_involved TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        )
+    """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS production_memory (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            key TEXT NOT NULL,
+            value_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE(project_id, kind, key)
+        )
+    """)
+
+
 def initialize_database() -> None:
     connection = get_connection()
 
@@ -412,6 +467,14 @@ def initialize_database() -> None:
             (8, datetime.now(timezone.utc).isoformat()),
         )
         current_version = 8
+
+    if current_version < 9:
+        _migration_9(connection)
+        connection.execute(
+            "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
+            (9, datetime.now(timezone.utc).isoformat()),
+        )
+        current_version = 9
 
     connection.commit()
     connection.close()

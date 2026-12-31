@@ -38,3 +38,8 @@ Shot Studio provides a desktop-first production workbench designed for `1440px+`
 ## Current Scope Boundary (50% Workbench Checkpoint)
 
 This workbench establishes the shot composition and layer staging foundation. Timeline/keyframes, camera animation curves, and FFmpeg video rendering belong to subsequent milestones.
+
+## Verified G3 & Long-Form Proof (2026-12-31)
+- Active server: `http://127.0.0.1:8001` (60 OpenAPI routes), SQLite `PRAGMA integrity_check` ok on `storage\rraw.sqlite3` and `storage\rraw_studio.db`.
+- 20-minute proof: `storage\renders\proof_20m\rraw_20min_proof.mp4` (120x10s chunked concat, `h264` + `aac`, `1200.064s`, FFmpeg validation exit `0`).
+- Readiness contract: `GET /api/m90/readiness/{shot_id}` returns `200` with `blockers: [{"code": "SHOT_NOT_FOUND", ...}]` when missing; legacy `rnd_262975faf422` and 3 stub 8 B PNGs left untouched.
